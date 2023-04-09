@@ -1,18 +1,13 @@
 package com.example.familymap;
 
-import android.util.ArraySet;
-
-import java.lang.reflect.Array;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 import models.Event;
 import models.Person;
-import models.User;
 
 public class DataCache {
 
@@ -28,7 +23,7 @@ public class DataCache {
      * Contains events for each person
      * key = personID
      */
-    private static Map<String, List<Event>> personEvents;
+    private static Map<String, ArrayList<Event>> personEvents;
 
     private static Set<String> paternalAncestors;
 
@@ -122,7 +117,7 @@ public class DataCache {
      * @param personID
      * @return list of events
      */
-    public List<Event> getPersonEvents(String personID) {
+    public ArrayList<Event> getPersonEvents(String personID) {
         return personEvents.get(personID);
     }
 

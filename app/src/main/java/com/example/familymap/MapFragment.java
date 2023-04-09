@@ -4,6 +4,7 @@ import static android.util.Log.INFO;
 
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Color;
 import android.os.Bundle;
 import androidx.annotation.NonNull;
 import androidx.preference.PreferenceManager;
@@ -27,7 +28,7 @@ import com.google.android.gms.maps.model.BitmapDescriptorFactory;
 import com.google.android.gms.maps.model.LatLng;
 import com.google.android.gms.maps.model.Marker;
 import com.google.android.gms.maps.model.MarkerOptions;
-import com.google.android.gms.maps.model.Polyline;
+import com.google.android.gms.maps.model.PolylineOptions;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -42,6 +43,7 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
     private static final String LOG_TAG = "MapFragment";
     private boolean shouldClearMap;
     private ImageView icon;
+    private HashMap<Event, Marker> markers;
 
     private static final Float[] colors = {BitmapDescriptorFactory.HUE_GREEN,
             BitmapDescriptorFactory.HUE_BLUE, BitmapDescriptorFactory.HUE_RED,
@@ -53,8 +55,6 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
     private final Map<String, Float> colorMap = new HashMap<>();
     private int colorsIndex = 0;
     private GoogleMap map;
-    private Marker selectedMarker;
-    private Polyline polyline;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -158,6 +158,7 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
         }
 
         // place markers
+        markers = new HashMap<>();
         for (Event event : events) {
             LatLng location = new LatLng(event.getLatitude(), event.getLongitude());
             float color = getEventColor(event.getEventType());
@@ -166,6 +167,7 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
                     .icon(BitmapDescriptorFactory.defaultMarker(color));
             Marker marker = googleMap.addMarker(markerOptions);
             marker.setTag(event); // associate the event with the marker
+            markers.put(event, marker);
             googleMap.setOnMarkerClickListener(new GoogleMap.OnMarkerClickListener() {
                 @Override
                 public boolean onMarkerClick(Marker marker) {
@@ -204,14 +206,12 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
                             icon.setImageResource(R.drawable.ic_female);
                         }
 
+                        // draw lines
+                        drawLines(googleMap, marker);
+
                         // move camera
                         map.animateCamera(CameraUpdateFactory.newLatLng(location));
                         Log.println(INFO, LOG_TAG, "Camera moved");
-
-                        // draw lines
-                        LatLng location = marker.getPosition(); // get the location of the clicked marker
-                        Log.println(INFO, LOG_TAG, "Location of marker clicked: " + location.latitude + ", " + location.longitude);
-
 
                         return true;
                     }
@@ -268,4 +268,70 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
     public void setShouldClearMap(boolean shouldClearMap) {
         this.shouldClearMap = shouldClearMap;
     }
+
+    private void drawLines(GoogleMap googleMap, Marker currentMarker) {
+
+        //fixme camera is being weird, and lines don't erase when another marker is clicked
+
+        // get current event and person
+        DataCache data = new DataCache();
+        Event currentEvent = (Event) currentMarker.getTag();
+        Person currentPerson = data.getPersonById(currentEvent.getPersonID());
+
+        // check family lines setting
+        Settings settings = data.getSettings();
+        if (settings.isFamilyTreeLines()) {
+            // draw mother line
+            if (currentPerson.getMotherID() != null) {
+                ArrayList<Event> motherEvents = data.getPersonEvents(currentPerson.getMotherID());
+                if (!motherEvents.isEmpty()) {
+                    boolean hasBirth = false;
+                    Marker motherMarker = null;
+                    for (Event event : motherEvents) {
+                        if (event.getEventType().equalsIgnoreCase("birth")) {
+                            hasBirth = true;
+                            motherMarker = markers.get(event);
+                        }
+                    }
+                    if (!hasBirth) {
+                        motherMarker = markers.get(getEarliestEvent(motherEvents));
+                    }
+                    //todo (and fixme) what color is this line supposed to be?
+                    googleMap.addPolyline(new PolylineOptions()
+                            .add(currentMarker.getPosition(), motherMarker.getPosition())
+                            .color(Color.RED)
+                            .width(5f));
+                }
+            }
+        }
+
+
+        //todo delete
+        /*for (Marker marker : markers) {
+            Event event = (Event) marker.getTag();
+            Person person = data.getPersonById(event.getPersonID());
+            if (person.getPersonID().equals(currentPerson.getMotherID())) {
+                googleMap.addPolyline(new PolylineOptions()
+                        .add(currentMarker.getPosition(), marker.getPosition())
+                        .color(Color.RED)
+                        .width(5f));
+            }
+        }*/
+    }
+
+    public Event getEarliestEvent(ArrayList<Event> events) {
+        int earliestYear = events.get(0).getYear();
+        for (Event event : events) {
+            if (event.getYear() < earliestYear) {
+                earliestYear = event.getYear();
+            }
+        }
+        for (Event event : events) {
+            if (event.getYear() == earliestYear) {
+                return event;
+            }
+        }
+        return null;
+    }
+
 }
