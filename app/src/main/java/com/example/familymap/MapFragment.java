@@ -17,6 +17,7 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -64,6 +65,7 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
     private static final int familyTreeLinesColor = Color.BLUE;
     private static final int spouseLinesColor = Color.RED;
     private static final int lifeStoryLinesColor = Color.MAGENTA;
+    private boolean isPersonClickable = false;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -81,6 +83,21 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
 
         SupportMapFragment mapFragment = (SupportMapFragment) getChildFragmentManager().findFragmentById(R.id.map);
         mapFragment.getMapAsync(this);
+
+        // find the person layout
+        LinearLayout personLayout = view.findViewById(R.id.personLayout);
+
+        // set click listener for the person layout
+        personLayout.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (isPersonClickable) {
+                    //todo add person data to intent for PersonActivity
+                    Intent intent = new Intent(getActivity(), PersonActivity.class);
+                    startActivity(intent);
+                }
+            }
+        });
 
         return view;
     }
@@ -199,6 +216,9 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
                         }
                         polylines = new ArrayList<>();
 
+                        // make bottom panel clickable
+                        isPersonClickable = true;
+
                         // change text visibility
                         TextView mapTextView = getView().findViewById(R.id.mapTextView);
                         TextView markerTextName = getView().findViewById(R.id.markerTextName);
@@ -273,6 +293,9 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
 
                 // reset icon
                 icon.setImageResource(R.drawable.ic_marker);
+
+                // make bottom panel not clickable
+                isPersonClickable = false;
 
                 // redraw map
                 drawMap(map);

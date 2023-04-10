@@ -59,7 +59,7 @@ public class SettingsActivity extends AppCompatActivity {
         switchLifeStoryLines.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                Log.println(Log.ASSERT, LOG_TAG, "life story lines switch flipped");
+                Log.println(Log.INFO, LOG_TAG, "life story lines switch flipped");
                 settings.setLifeStoryLines(isChecked);
             }
         });
@@ -67,7 +67,7 @@ public class SettingsActivity extends AppCompatActivity {
         switchFamilyTreeLines.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                Log.println(Log.ASSERT, LOG_TAG, "family tree lines switch flipped");
+                Log.println(Log.INFO, LOG_TAG, "family tree lines switch flipped");
                 settings.setFamilyTreeLines(isChecked);
             }
         });
@@ -75,7 +75,7 @@ public class SettingsActivity extends AppCompatActivity {
         switchSpouseLines.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                Log.println(Log.ASSERT, LOG_TAG, "spouse lines switch flipped");
+                Log.println(Log.INFO, LOG_TAG, "spouse lines switch flipped");
                 settings.setSpouseLines(isChecked);
             }
         });
@@ -83,7 +83,7 @@ public class SettingsActivity extends AppCompatActivity {
         switchFathersSide.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                Log.println(Log.ASSERT, LOG_TAG, "fathers side switch flipped");
+                Log.println(Log.INFO, LOG_TAG, "fathers side switch flipped");
                 settings.setPaternalAncestors(isChecked);
             }
         });
@@ -91,7 +91,7 @@ public class SettingsActivity extends AppCompatActivity {
         switchMothersSide.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                Log.println(Log.ASSERT, LOG_TAG, "mothers side switch flipped");
+                Log.println(Log.INFO, LOG_TAG, "mothers side switch flipped");
                 settings.setMaternalAncestors(isChecked);
             }
         });
@@ -99,7 +99,7 @@ public class SettingsActivity extends AppCompatActivity {
         switchMaleEvents.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                Log.println(Log.ASSERT, LOG_TAG, "male events switch flipped");
+                Log.println(Log.INFO, LOG_TAG, "male events switch flipped");
                 settings.setMaleEvents(isChecked);
             }
         });
@@ -107,7 +107,7 @@ public class SettingsActivity extends AppCompatActivity {
         switchFemaleEvents.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                Log.println(Log.ASSERT, LOG_TAG, "female events switch flipped");
+                Log.println(Log.INFO, LOG_TAG, "female events switch flipped");
                 settings.setFemaleEvents(isChecked);
             }
         });
