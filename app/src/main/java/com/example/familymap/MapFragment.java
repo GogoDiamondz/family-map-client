@@ -28,6 +28,7 @@ import com.google.android.gms.maps.model.BitmapDescriptorFactory;
 import com.google.android.gms.maps.model.LatLng;
 import com.google.android.gms.maps.model.Marker;
 import com.google.android.gms.maps.model.MarkerOptions;
+import com.google.android.gms.maps.model.Polyline;
 import com.google.android.gms.maps.model.PolylineOptions;
 
 import java.util.ArrayList;
@@ -55,6 +56,7 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
     private final Map<String, Float> colorMap = new HashMap<>();
     private int colorsIndex = 0;
     private GoogleMap map;
+    private ArrayList<Polyline> polylines = new ArrayList<Polyline>();
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -173,6 +175,12 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
                 public boolean onMarkerClick(Marker marker) {
                     Event event = (Event) marker.getTag(); // get the event associated with the clicked marker
                     if (event != null) {
+                        // clear lines
+                        for (Polyline line : polylines) {
+                            line.remove();
+                        }
+                        polylines = new ArrayList<>();
+
                         // change text visibility
                         TextView mapTextView = getView().findViewById(R.id.mapTextView);
                         TextView markerTextName = getView().findViewById(R.id.markerTextName);
@@ -210,8 +218,10 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
                         drawLines(googleMap, marker);
 
                         // move camera
+                        LatLng location = new LatLng(event.getLatitude(), event.getLongitude());
                         map.animateCamera(CameraUpdateFactory.newLatLng(location));
-                        Log.println(INFO, LOG_TAG, "Camera moved");
+                        Log.println(INFO, LOG_TAG, "Camera moved to " + location.latitude + ", " + location.longitude
+                            + ". This is " + fullName + "'s event.");
 
                         return true;
                     }
@@ -297,26 +307,40 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
                         motherMarker = markers.get(getEarliestEvent(motherEvents));
                     }
                     //todo (and fixme) what color is this line supposed to be?
-                    googleMap.addPolyline(new PolylineOptions()
+                    Polyline polyline = googleMap.addPolyline(new PolylineOptions()
                             .add(currentMarker.getPosition(), motherMarker.getPosition())
                             .color(Color.RED)
                             .width(5f));
+                    polylines.add(polyline);
+                }
+            }
+
+            // draw father line
+            if (currentPerson.getFatherID() != null) {
+                ArrayList<Event> fatherEvents = data.getPersonEvents(currentPerson.getFatherID());
+                if (!fatherEvents.isEmpty()) {
+                    boolean hasBirth = false;
+                    Marker fatherMarker = null;
+                    for (Event event : fatherEvents) {
+                        if (event.getEventType().equalsIgnoreCase("birth")) {
+                            hasBirth = true;
+                            fatherMarker = markers.get(event);
+                        }
+                    }
+                    if (!hasBirth) {
+                        fatherMarker = markers.get(getEarliestEvent(fatherEvents));
+                    }
+                    //todo (and fixme) what color is this line supposed to be?
+                    Polyline polyline = googleMap.addPolyline(new PolylineOptions()
+                            .add(currentMarker.getPosition(), fatherMarker.getPosition())
+                            .color(Color.RED)
+                            .width(5f));
+                    polylines.add(polyline);
                 }
             }
         }
 
 
-        //todo delete
-        /*for (Marker marker : markers) {
-            Event event = (Event) marker.getTag();
-            Person person = data.getPersonById(event.getPersonID());
-            if (person.getPersonID().equals(currentPerson.getMotherID())) {
-                googleMap.addPolyline(new PolylineOptions()
-                        .add(currentMarker.getPosition(), marker.getPosition())
-                        .color(Color.RED)
-                        .width(5f));
-            }
-        }*/
     }
 
     public Event getEarliestEvent(ArrayList<Event> events) {
