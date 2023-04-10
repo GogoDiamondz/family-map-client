@@ -31,8 +31,12 @@ import com.google.android.gms.maps.model.MarkerOptions;
 import com.google.android.gms.maps.model.Polyline;
 import com.google.android.gms.maps.model.PolylineOptions;
 
+import java.lang.reflect.Array;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.Map;
 
 import models.Event;
@@ -57,6 +61,9 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
     private int colorsIndex = 0;
     private GoogleMap map;
     private ArrayList<Polyline> polylines = new ArrayList<Polyline>();
+    private static final int familyTreeLinesColor = Color.BLUE;
+    private static final int spouseLinesColor = Color.RED;
+    private static final int lifeStoryLinesColor = Color.MAGENTA;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -89,7 +96,7 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
     public boolean onOptionsItemSelected(MenuItem menu) {
         switch(menu.getItemId()) {
             case R.id.settingsMenuItem:
-                //todo delete toast
+                //fixme delete toast
                 getActivity().runOnUiThread(() -> Toast.makeText(getActivity(),
                         R.string.settings,
                         Toast.LENGTH_LONG).show());
@@ -124,14 +131,25 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
         // filter persons from settings
         DataCache data = DataCache.getInstance();
         ArrayList<String> personIDs = new ArrayList<>();
+
+        // add user and spouse (if spouse exists)
+        String userPersonID = data.getUserPersonID();
+        personIDs.add(userPersonID);
+        String spouseID = data.getPersonById(userPersonID).getSpouseID();
+        if (spouseID != null) {
+            personIDs.add(spouseID);
+        }
+
+        // add paternal ancestors
         if (data.getSettings().isPaternalAncestors()) {
             personIDs.addAll(data.getPaternalAncestors());
         }
+        // add maternal ancestors
         if (data.getSettings().isMaternalAncestors()) {
             personIDs.addAll(data.getMaternalAncestors());
         }
 
-        // include males if requested
+        // exclude males if requested
         if (!data.getSettings().isMaleEvents()) {
             ArrayList<String> males = new ArrayList<>();
             for (String personID : personIDs) {
@@ -281,66 +299,118 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
 
     private void drawLines(GoogleMap googleMap, Marker currentMarker) {
 
-        //fixme camera is being weird, and lines don't erase when another marker is clicked
-
         // get current event and person
         DataCache data = new DataCache();
         Event currentEvent = (Event) currentMarker.getTag();
         Person currentPerson = data.getPersonById(currentEvent.getPersonID());
 
-        // check family lines setting
+        // check family tree lines setting
         Settings settings = data.getSettings();
         if (settings.isFamilyTreeLines()) {
-            // draw mother line
-            if (currentPerson.getMotherID() != null) {
-                ArrayList<Event> motherEvents = data.getPersonEvents(currentPerson.getMotherID());
-                if (!motherEvents.isEmpty()) {
-                    boolean hasBirth = false;
-                    Marker motherMarker = null;
-                    for (Event event : motherEvents) {
-                        if (event.getEventType().equalsIgnoreCase("birth")) {
-                            hasBirth = true;
-                            motherMarker = markers.get(event);
-                        }
-                    }
-                    if (!hasBirth) {
-                        motherMarker = markers.get(getEarliestEvent(motherEvents));
-                    }
-                    //todo (and fixme) what color is this line supposed to be?
-                    Polyline polyline = googleMap.addPolyline(new PolylineOptions()
-                            .add(currentMarker.getPosition(), motherMarker.getPosition())
-                            .color(Color.RED)
-                            .width(5f));
-                    polylines.add(polyline);
-                }
-            }
+            // draw family tree lines
+            drawFamilyTreeLines(currentPerson, 25f, currentMarker, googleMap);
+        }
 
-            // draw father line
-            if (currentPerson.getFatherID() != null) {
-                ArrayList<Event> fatherEvents = data.getPersonEvents(currentPerson.getFatherID());
-                if (!fatherEvents.isEmpty()) {
-                    boolean hasBirth = false;
-                    Marker fatherMarker = null;
-                    for (Event event : fatherEvents) {
-                        if (event.getEventType().equalsIgnoreCase("birth")) {
-                            hasBirth = true;
-                            fatherMarker = markers.get(event);
-                        }
+        // check spouse lines setting
+        if (settings.isSpouseLines()) {
+            // draw spouse line
+            if (currentPerson.getSpouseID() != null) {
+                ArrayList<Event> spouseEvents = data.getPersonEvents(currentPerson.getSpouseID());
+                if (!spouseEvents.isEmpty()) {
+                    Marker spouseMarker = markers.get(getEarliestEvent(spouseEvents));
+                    if (spouseMarker != null) {
+                        Polyline polyline = googleMap.addPolyline(new PolylineOptions()
+                                .add(currentMarker.getPosition(), spouseMarker.getPosition())
+                                .color(spouseLinesColor)
+                                .width(5f));
+                        polylines.add(polyline);
                     }
-                    if (!hasBirth) {
-                        fatherMarker = markers.get(getEarliestEvent(fatherEvents));
-                    }
-                    //todo (and fixme) what color is this line supposed to be?
-                    Polyline polyline = googleMap.addPolyline(new PolylineOptions()
-                            .add(currentMarker.getPosition(), fatherMarker.getPosition())
-                            .color(Color.RED)
-                            .width(5f));
-                    polylines.add(polyline);
                 }
             }
         }
 
+        // check life story lines setting
+        if (settings.isLifeStoryLines()) {
+            // draw life story lines
+            drawLifeStoryLines(currentPerson, googleMap);
+        }
 
+    }
+
+    private void drawLifeStoryLines(Person currentPerson, GoogleMap googleMap) {
+        DataCache data = new DataCache();
+        ArrayList<Event> personEvents = data.getPersonEvents(currentPerson.getPersonID());
+        Collections.sort(personEvents, new Comparator<Event>() {
+            @Override public int compare(Event e1, Event e2) {
+                return e1.getYear()- e2.getYear();
+            }
+        });
+
+        // log events in order
+        StringBuilder personEventsBuilder = new StringBuilder();
+        for (Event event : personEvents) {
+            personEventsBuilder.append(event.getEventType() + " (" + event.getYear() + ") ");
+        }
+        personEventsBuilder.deleteCharAt(personEventsBuilder.length() - 1);
+        Log.println(INFO, LOG_TAG, "Events in " + currentPerson.getFirstName() + "'s life in " +
+                "chronological order: " + personEventsBuilder.toString());
+
+        // draw lines
+        Iterator<Event> iter = personEvents.iterator();
+        Marker currentMarker = null;
+        while (iter.hasNext()) {
+            if (currentMarker == null) {
+                currentMarker = markers.get(iter.next());
+            } else {
+                Marker nextMarker = markers.get(iter.next());
+                if (nextMarker != null) {
+                    Polyline polyline = googleMap.addPolyline(new PolylineOptions()
+                            .add(currentMarker.getPosition(), nextMarker.getPosition())
+                            .color(lifeStoryLinesColor)
+                            .width(5f));
+                    polylines.add(polyline);
+                }
+                currentMarker = nextMarker;
+            }
+        }
+    }
+
+    private void drawFamilyTreeLines(Person currentPerson, float width, Marker currentMarker, GoogleMap googleMap) {
+        DataCache data = new DataCache();
+
+        // draw mother line
+        if (currentPerson.getMotherID() != null) {
+            ArrayList<Event> motherEvents = data.getPersonEvents(currentPerson.getMotherID());
+            if (!motherEvents.isEmpty()) {
+                Marker motherMarker = markers.get(getEarliestEvent(motherEvents));
+                if (motherMarker != null) {
+                    Polyline polyline = googleMap.addPolyline(new PolylineOptions()
+                            .add(currentMarker.getPosition(), motherMarker.getPosition())
+                            .color(familyTreeLinesColor)
+                            .width(width));
+                    polylines.add(polyline);
+                    drawFamilyTreeLines(data.getPersonById(currentPerson.getMotherID()), (float) (width * 0.5),
+                            motherMarker, googleMap);
+                }
+            }
+        }
+
+        // draw father line
+        if (currentPerson.getFatherID() != null) {
+            ArrayList<Event> fatherEvents = data.getPersonEvents(currentPerson.getFatherID());
+            if (!fatherEvents.isEmpty()) {
+                Marker fatherMarker = markers.get(getEarliestEvent(fatherEvents));
+                if (fatherMarker != null) {
+                    Polyline polyline = googleMap.addPolyline(new PolylineOptions()
+                            .add(currentMarker.getPosition(), fatherMarker.getPosition())
+                            .color(familyTreeLinesColor)
+                            .width(width));
+                    polylines.add(polyline);
+                    drawFamilyTreeLines(data.getPersonById(currentPerson.getFatherID()), (float) (width * 0.75),
+                            fatherMarker, googleMap);
+                }
+            }
+        }
     }
 
     public Event getEarliestEvent(ArrayList<Event> events) {
@@ -352,7 +422,9 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
         }
         for (Event event : events) {
             if (event.getYear() == earliestYear) {
-                return event;
+                if (event.getYear() == earliestYear) {
+                    return event;
+                }
             }
         }
         return null;

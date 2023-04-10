@@ -36,6 +36,10 @@ public class DataCache {
         DataCache.userPersonID = userPersonID;
     }
 
+    public String getUserPersonID() {
+        return userPersonID;
+    }
+
     public void setPersons(ArrayList<Person> persons) {
         DataCache.persons = persons;
     }
