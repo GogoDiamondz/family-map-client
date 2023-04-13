@@ -119,7 +119,15 @@ public class SettingsActivity extends AppCompatActivity {
             public void onClick(View v) {
                 Intent intent = new Intent(SettingsActivity.this, MainActivity.class);
                 intent.putExtra("fragmentToLoad", "login");
+
+                // clear data cache
+                DataCache data = new DataCache();
+                data.clear();
+
+                // clear activity stack cache and return to MainActivity
+                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                 startActivity(intent);
+                finish();
             }
         });
 

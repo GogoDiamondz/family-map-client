@@ -16,8 +16,17 @@
         android:usesCleartextTraffic="true"
         tools:targetApi="31">
         <activity
+            android:name=".EventActivity"
+            android:exported="false"
+            android:label="@string/title_activity_event"
+            android:parentActivityName=".MainActivity"
+            android:theme="@style/Theme.Familymap.NoActionBar"/>
+        <activity
             android:name=".PersonActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:label="@string/title_activity_person"
+            android:parentActivityName=".MainActivity"
+            android:theme="@style/Theme.Familymap.NoActionBar" />
         <activity
             android:name=".SearchActivity"
             android:exported="false"
@@ -29,7 +38,7 @@
             android:label="@string/title_activity_settings"
             android:theme="@style/Theme.Familymap.NoActionBar" />
         <!--
-             TODO: Before you run your application, you need a Google Maps API key.
+             Before you run your application, you need a Google Maps API key.
 
              To get one, follow the directions here:
 

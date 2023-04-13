@@ -9,7 +9,7 @@ public class Settings {
     private static boolean maleEvents;
     private static boolean femaleEvents;
 
-    static {
+    public Settings() {
         lifeStoryLines = true;
         familyTreeLines = true;
         spouseLines = true;

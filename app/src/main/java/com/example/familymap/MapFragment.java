@@ -50,6 +50,7 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
     private boolean shouldClearMap;
     private ImageView icon;
     private HashMap<Event, Marker> markers;
+    private String eventID; // only used for EventActivity
 
     private static final Float[] colors = {BitmapDescriptorFactory.HUE_GREEN,
             BitmapDescriptorFactory.HUE_BLUE, BitmapDescriptorFactory.HUE_RED,
@@ -70,12 +71,20 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Log.println(INFO, LOG_TAG, "Map Fragment created");
         setHasOptionsMenu(true);
         getMapAsync(this);
     }
 
     @Override
     public View onCreateView(@NonNull LayoutInflater layoutInflater, ViewGroup container, Bundle savedInstanceState) {
+        // get eventID if exists
+        eventID = null;
+        Bundle args = getArguments();
+        if (args != null) {
+            eventID = args.getString("eventID");
+        }
+
         super.onCreateView(layoutInflater, container, savedInstanceState);
         setHasOptionsMenu(true);
         View view = layoutInflater.inflate(R.layout.fragment_map, container, false);
@@ -92,8 +101,10 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
             @Override
             public void onClick(View v) {
                 if (isPersonClickable) {
-                    //todo add person data to intent for PersonActivity
+                    TextView markerTextName = getView().findViewById(R.id.markerTextName);
+                    String personID = (String) markerTextName.getTag();
                     Intent intent = new Intent(getActivity(), PersonActivity.class);
+                    intent.putExtra("personID", personID);
                     startActivity(intent);
                 }
             }
@@ -105,18 +116,17 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
     @Override
     public void onCreateOptionsMenu(Menu menu, MenuInflater inflater) {
         super.onCreateOptionsMenu(menu, inflater);
-        inflater.inflate(R.menu.menu_search, menu);
-        inflater.inflate(R.menu.menu_settings, menu);
+        if (eventID == null) {
+            inflater.inflate(R.menu.menu_search, menu);
+            inflater.inflate(R.menu.menu_settings, menu);
+        }
     }
 
     @Override
     public boolean onOptionsItemSelected(MenuItem menu) {
         switch(menu.getItemId()) {
             case R.id.settingsMenuItem:
-                //fixme delete toast
-                getActivity().runOnUiThread(() -> Toast.makeText(getActivity(),
-                        R.string.settings,
-                        Toast.LENGTH_LONG).show());
+                Log.println(INFO, LOG_TAG, "Settings");
 
                 Intent intent = new Intent(getActivity(), SettingsActivity.class);
                 startActivity(intent);
@@ -142,6 +152,78 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
         }
 
         drawMap(googleMap);
+
+        // automatically click the marker with the associated eventID, if it exists
+        if (eventID != null) {
+            for (Map.Entry<Event, Marker> entry : markers.entrySet()) {
+                Event event = entry.getKey();
+                Marker marker = entry.getValue();
+                if (event.getEventID().equals(eventID)) {
+                    clickMarker(marker, googleMap);
+                    break;
+                }
+            }
+        }
+    }
+
+    private boolean clickMarker(Marker marker, GoogleMap googleMap) {
+        Event event = (Event) marker.getTag(); // get the event associated with the clicked marker
+        if (event != null) {
+            // clear lines
+            for (Polyline line : polylines) {
+                line.remove();
+            }
+            polylines = new ArrayList<>();
+
+            // make bottom panel clickable
+            isPersonClickable = true;
+
+            // change text visibility
+            TextView mapTextView = getView().findViewById(R.id.mapTextView);
+            TextView markerTextName = getView().findViewById(R.id.markerTextName);
+            TextView markerTextEvent = getView().findViewById(R.id.markerTextEvent);
+            mapTextView.setVisibility(View.GONE);
+            markerTextName.setVisibility(View.VISIBLE);
+            markerTextEvent.setVisibility(View.VISIBLE);
+
+            // get person associated with the event
+            DataCache data = new DataCache();
+            Person person = data.getPersonById(event.getPersonID());
+
+            // set personID and texts
+            String fullName = person.getFirstName() + " " + person.getLastName();
+            markerTextName.setText(fullName);
+            markerTextName.setTag(person.getPersonID());
+            String eventDetails = event.getEventType() +
+                    ": " +
+                    event.getCity() +
+                    ", " +
+                    event.getCountry() +
+                    " (" +
+                    event.getYear() +
+                    ")";
+            markerTextEvent.setText(eventDetails);
+
+            // set the gender icon
+            if (person.getGender().equals("m")) {
+                icon.setImageResource(R.drawable.ic_male);
+            }
+            else if (person.getGender().equals("f")){
+                icon.setImageResource(R.drawable.ic_female);
+            }
+
+            // draw lines
+            drawLines(googleMap, marker);
+
+            // move camera
+            LatLng location = new LatLng(event.getLatitude(), event.getLongitude());
+            map.animateCamera(CameraUpdateFactory.newLatLng(location));
+            Log.println(INFO, LOG_TAG, "Camera moved to " + location.latitude + ", " + location.longitude
+                    + ". This is " + fullName + "'s event.");
+
+            return true;
+        }
+        return false;
     }
 
     private void drawMap(GoogleMap googleMap) {
@@ -188,11 +270,17 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
             personIDs.removeAll(females);
         }
 
+        // save persons to display
+        data.setPersonsToDisplay(personIDs);
+
         // collect events
         ArrayList<Event> events = new ArrayList<>();
         for (String personID : personIDs) {
             events.addAll(data.getPersonEvents(personID));
         }
+
+        // save events to display
+        data.setEventsToDisplay(events);
 
         // place markers
         markers = new HashMap<>();
@@ -208,62 +296,7 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
             googleMap.setOnMarkerClickListener(new GoogleMap.OnMarkerClickListener() {
                 @Override
                 public boolean onMarkerClick(Marker marker) {
-                    Event event = (Event) marker.getTag(); // get the event associated with the clicked marker
-                    if (event != null) {
-                        // clear lines
-                        for (Polyline line : polylines) {
-                            line.remove();
-                        }
-                        polylines = new ArrayList<>();
-
-                        // make bottom panel clickable
-                        isPersonClickable = true;
-
-                        // change text visibility
-                        TextView mapTextView = getView().findViewById(R.id.mapTextView);
-                        TextView markerTextName = getView().findViewById(R.id.markerTextName);
-                        TextView markerTextEvent = getView().findViewById(R.id.markerTextEvent);
-                        mapTextView.setVisibility(View.GONE);
-                        markerTextName.setVisibility(View.VISIBLE);
-                        markerTextEvent.setVisibility(View.VISIBLE);
-
-                        // get person associated with the event
-                        DataCache data = new DataCache();
-                        Person person = data.getPersonById(event.getPersonID());
-
-                        // set texts
-                        String fullName = person.getFirstName() + " " + person.getLastName();
-                        markerTextName.setText(fullName);
-                        String eventDetails = event.getEventType() +
-                                ": " +
-                                event.getCity() +
-                                ", " +
-                                event.getCountry() +
-                                " (" +
-                                event.getYear() +
-                                ")";
-                        markerTextEvent.setText(eventDetails);
-
-                        // set the gender icon
-                        if (person.getGender().equals("m")) {
-                            icon.setImageResource(R.drawable.ic_male);
-                        }
-                        else if (person.getGender().equals("f")){
-                            icon.setImageResource(R.drawable.ic_female);
-                        }
-
-                        // draw lines
-                        drawLines(googleMap, marker);
-
-                        // move camera
-                        LatLng location = new LatLng(event.getLatitude(), event.getLongitude());
-                        map.animateCamera(CameraUpdateFactory.newLatLng(location));
-                        Log.println(INFO, LOG_TAG, "Camera moved to " + location.latitude + ", " + location.longitude
-                            + ". This is " + fullName + "'s event.");
-
-                        return true;
-                    }
-                    return false;
+                    return clickMarker(marker, googleMap);
                 }
             });
         }
@@ -304,12 +337,13 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
     }
 
     private float getEventColor(String eventType) {
-        if (!colorMap.containsKey(eventType)) {
-            colorMap.put(eventType, colors[colorsIndex]);
+        String lowerCaseEventType = eventType.toLowerCase();
+        if (!colorMap.containsKey(lowerCaseEventType)) {
+            colorMap.put(lowerCaseEventType, colors[colorsIndex]);
             ++colorsIndex;
             if (colorsIndex == 10) colorsIndex = 0;
         }
-        return colorMap.get(eventType);
+        return colorMap.get(lowerCaseEventType);
     }
 
     @Override
@@ -452,5 +486,4 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
         }
         return null;
     }
-
 }

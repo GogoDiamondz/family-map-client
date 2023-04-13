@@ -47,7 +47,7 @@
                 android:textSize="24sp"
                 android:gravity="center"
                 android:text="@string/clickInstructions"
-                android:textColor="@android:color/black"/>
+                android:textColor="@android:color/black" />
             <TextView
                 android:id="@+id/markerTextName"
                 android:paddingRight="16dp"
@@ -56,16 +56,17 @@
                 android:textSize="18sp"
                 android:textStyle="bold"
                 android:gravity="top|center"
-                android:text="INSERT NAME HERE"
+                android:text="Name"
                 android:visibility="gone"
-                android:textColor="@android:color/black"/>
+                android:textColor="@android:color/black"
+                android:tag="personID"/>
             <TextView
                 android:id="@+id/markerTextEvent"
                 android:paddingRight="16dp"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="top|center"
-                android:text="INSERT EVENT DETAILS HERE"
+                android:text="Event Details"
                 android:visibility="gone"
                 android:textColor="@android:color/black"/>
 

@@ -152,6 +152,7 @@ public class LoginFragment extends Fragment {
         loginButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                Log.println(Log.INFO, LOG_TAG, "Login button clicked");
 
                 Handler loginHandler = new Handler(Looper.getMainLooper()) {
                     @Override

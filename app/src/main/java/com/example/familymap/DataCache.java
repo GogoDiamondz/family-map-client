@@ -17,7 +17,11 @@ public class DataCache {
 
     private static ArrayList<Person> persons;
 
+    private static ArrayList<String> personsToDisplay;
+
     private static ArrayList<Event> events;
+
+    private static ArrayList<Event> eventsToDisplay;
 
     /**
      * Contains events for each person
@@ -112,7 +116,11 @@ public class DataCache {
      * @return event
      */
     public Event getEventById(String eventID) {
-        //todo
+        for (Event event : events) {
+            if (event.getEventID().equals(eventID)) {
+                return event;
+            }
+        }
         return null;
     }
 
@@ -129,6 +137,22 @@ public class DataCache {
         return settings;
     }
 
+    public ArrayList<String> getPersonsToDisplay() {
+        return personsToDisplay;
+    }
+
+    public void setPersonsToDisplay(ArrayList<String> personIDs) {
+        personsToDisplay = personIDs;
+    }
+
+    public void setEventsToDisplay(ArrayList<Event> events) {
+        eventsToDisplay = events;
+    }
+
+    public ArrayList<Event> getEventsToDisplay() {
+        return eventsToDisplay;
+    }
+
     /**
      * Initializes instance if instance is null. Returns instance.
      * @return data cache
@@ -136,13 +160,27 @@ public class DataCache {
     public static DataCache getInstance() {
         if (instance == null) {
             instance = new DataCache();
+            userPersonID = null;
             persons = new ArrayList<>();
+            events = new ArrayList<>();
+            eventsToDisplay = new ArrayList<>();
             personEvents = new HashMap<>();
             paternalAncestors = new HashSet<>();
             maternalAncestors = new HashSet<>();
             settings = new Settings();
         }
         return instance;
+    }
+
+    public void clear() {
+        userPersonID = null;
+        persons = new ArrayList<>();
+        events = new ArrayList<>();
+        eventsToDisplay = new ArrayList<>();
+        personEvents = new HashMap<>();
+        paternalAncestors = new HashSet<>();
+        maternalAncestors = new HashSet<>();
+        settings = new Settings();
     }
 
     DataCache() {

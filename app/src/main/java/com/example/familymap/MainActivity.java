@@ -3,10 +3,14 @@ package com.example.familymap;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
+import androidx.fragment.app.FragmentTransaction;
 
+import android.content.Intent;
 import android.os.Bundle;
 
 public class MainActivity extends AppCompatActivity implements LoginFragment.Listener {
+
+    private MapFragment mapFragment;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -47,11 +51,25 @@ public class MainActivity extends AppCompatActivity implements LoginFragment.Lis
     @Override
     public void notifyDone() {
         FragmentManager fragmentManager = this.getSupportFragmentManager();
-        MapFragment fragment = new MapFragment();
-        fragment.setShouldClearMap(true);
+        mapFragment = new MapFragment();
+        mapFragment.setShouldClearMap(true);
 
         fragmentManager.beginTransaction()
-                .replace(R.id.fragmentContainer, fragment)
+                .replace(R.id.fragmentContainer, mapFragment)
                 .commit();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+
+        if (intent.hasExtra("fragmentToLoad")) {
+            String fragmentToLoad = intent.getStringExtra("fragmentToLoad");
+            if (fragmentToLoad.equals("map")) {
+                FragmentTransaction transaction = getSupportFragmentManager().beginTransaction();
+                transaction.replace(R.id.fragmentContainer, mapFragment);
+                transaction.commit();
+            }
+        }
     }
 }
