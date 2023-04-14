@@ -93,18 +93,16 @@ public class SearchActivity extends AppCompatActivity implements SearchView.OnQu
         }
 
         DataCache data = new DataCache();
-        ArrayList<String> personsToDisplay = data.getPersonsToDisplay();
         ArrayList<Event> eventsToDisplay = data.getEventsToDisplay();
 
         ArrayList<SearchResult> searchResults = new ArrayList<>();
 
-        for (String personID : personsToDisplay) {
-            Person person = data.getPersonById(personID);
+        for (Person person : data.getPersons()) {
             if (containsIgnoreCase(person.getFirstName(), newText) ||
                     containsIgnoreCase(person.getLastName(), newText)) {
                 SearchResult result = new SearchResult();
                 result.setType("person");
-                result.setPersonID(personID);
+                result.setPersonID(person.getPersonID());
                 result.setName(person.getFirstName() + " " + person.getLastName());
                 result.setGender(person.getGender());
                 searchResults.add(result);

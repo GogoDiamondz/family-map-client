@@ -17,7 +17,7 @@ public class DataCache {
 
     private static ArrayList<Person> persons;
 
-    private static ArrayList<String> personsToDisplay;
+    private static ArrayList<String> personsWithEventsToDisplay;
 
     private static ArrayList<Event> events;
 
@@ -124,12 +124,12 @@ public class DataCache {
         return settings;
     }
 
-    public ArrayList<String> getPersonsToDisplay() {
-        return personsToDisplay;
+    public ArrayList<String> getPersonsWithEventsToDisplay() {
+        return personsWithEventsToDisplay;
     }
 
-    public void setPersonsToDisplay(ArrayList<String> personIDs) {
-        personsToDisplay = personIDs;
+    public void setPersonsWithEventsToDisplay(ArrayList<String> personIDs) {
+        personsWithEventsToDisplay = personIDs;
     }
 
     public void setEventsToDisplay(ArrayList<Event> events) {
@@ -171,5 +171,9 @@ public class DataCache {
     }
 
     DataCache() {
+    }
+
+    public ArrayList<Person> getPersons() {
+        return persons;
     }
 }

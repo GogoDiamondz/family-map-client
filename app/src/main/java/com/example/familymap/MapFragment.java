@@ -271,7 +271,7 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
         }
 
         // save persons to display
-        data.setPersonsToDisplay(personIDs);
+        data.setPersonsWithEventsToDisplay(personIDs);
 
         // collect events
         ArrayList<Event> events = new ArrayList<>();

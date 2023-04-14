@@ -73,31 +73,30 @@ public class PersonActivity extends AppCompatActivity {
                 lifeEvents.add(event);
             }
         }
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             Collections.sort(lifeEvents, Comparator.comparingInt(Event::getYear));
         }
 
         // add family items
         ArrayList<Pair<Person, String>> family = new ArrayList<>();
-        ArrayList<String> personsToDisplay = data.getPersonsToDisplay();
         // check for mother
         String motherID = person.getMotherID();
-        if (motherID != null && personsToDisplay.contains(motherID)) {
+        if (motherID != null) {
             family.add(new Pair<>(data.getPersonById(motherID), "Mother"));
         }
         // check for father
         String fatherID = person.getFatherID();
-        if (fatherID != null && personsToDisplay.contains(fatherID)) {
+        if (fatherID != null) {
             family.add(new Pair<>(data.getPersonById(fatherID), "Father"));
         }
         // check for spouse
         String spouseID = person.getSpouseID();
-        if (spouseID != null && personsToDisplay.contains(spouseID)) {
+        if (spouseID != null) {
             family.add(new Pair<>(data.getPersonById(spouseID), "Spouse"));
         }
         // check for children
-        for (String personID : personsToDisplay) {
-            Person p = data.getPersonById(personID);
+        for (Person p : data.getPersons()) {
             String pMotherID = p.getMotherID();
             String pFatherID = p.getFatherID();
             if ((pMotherID != null && pMotherID.equals(person.getPersonID())) ||
