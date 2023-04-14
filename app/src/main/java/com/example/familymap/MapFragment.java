@@ -2,9 +2,11 @@ package com.example.familymap;
 
 import static android.util.Log.INFO;
 
+import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
 import androidx.annotation.NonNull;
 import androidx.preference.PreferenceManager;
@@ -19,7 +21,6 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import com.google.android.gms.maps.CameraUpdateFactory;
 import com.google.android.gms.maps.GoogleMap;
@@ -32,7 +33,6 @@ import com.google.android.gms.maps.model.MarkerOptions;
 import com.google.android.gms.maps.model.Polyline;
 import com.google.android.gms.maps.model.PolylineOptions;
 
-import java.lang.reflect.Array;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -62,7 +62,7 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
     private final Map<String, Float> colorMap = new HashMap<>();
     private int colorsIndex = 0;
     private GoogleMap map;
-    private ArrayList<Polyline> polylines = new ArrayList<Polyline>();
+    private ArrayList<Polyline> polyLines = new ArrayList<>();
     private static final int familyTreeLinesColor = Color.BLUE;
     private static final int spouseLinesColor = Color.RED;
     private static final int lifeStoryLinesColor = Color.MAGENTA;
@@ -76,6 +76,7 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
         getMapAsync(this);
     }
 
+    @NonNull
     @Override
     public View onCreateView(@NonNull LayoutInflater layoutInflater, ViewGroup container, Bundle savedInstanceState) {
         // get eventID if exists
@@ -91,22 +92,20 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
         icon = view.findViewById(R.id.icon);
 
         SupportMapFragment mapFragment = (SupportMapFragment) getChildFragmentManager().findFragmentById(R.id.map);
+        assert mapFragment != null;
         mapFragment.getMapAsync(this);
 
         // find the person layout
         LinearLayout personLayout = view.findViewById(R.id.personLayout);
 
         // set click listener for the person layout
-        personLayout.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (isPersonClickable) {
-                    TextView markerTextName = getView().findViewById(R.id.markerTextName);
-                    String personID = (String) markerTextName.getTag();
-                    Intent intent = new Intent(getActivity(), PersonActivity.class);
-                    intent.putExtra("personID", personID);
-                    startActivity(intent);
-                }
+        personLayout.setOnClickListener(v -> {
+            if (isPersonClickable) {
+                TextView markerTextName = requireView().findViewById(R.id.markerTextName);
+                String personID = (String) markerTextName.getTag();
+                Intent intent = new Intent(getActivity(), PersonActivity.class);
+                intent.putExtra("personID", personID);
+                startActivity(intent);
             }
         });
 
@@ -114,7 +113,7 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
     }
 
     @Override
-    public void onCreateOptionsMenu(Menu menu, MenuInflater inflater) {
+    public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
         super.onCreateOptionsMenu(menu, inflater);
         if (eventID == null) {
             inflater.inflate(R.menu.menu_search, menu);
@@ -122,6 +121,7 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
         }
     }
 
+    @SuppressLint("NonConstantResourceId")
     @Override
     public boolean onOptionsItemSelected(MenuItem menu) {
         switch(menu.getItemId()) {
@@ -142,7 +142,7 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
     }
 
     @Override
-    public void onMapReady(GoogleMap googleMap) {
+    public void onMapReady(@NonNull GoogleMap googleMap) {
         map = googleMap;
         map.setOnMapLoadedCallback(this);
 
@@ -170,18 +170,18 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
         Event event = (Event) marker.getTag(); // get the event associated with the clicked marker
         if (event != null) {
             // clear lines
-            for (Polyline line : polylines) {
+            for (Polyline line : polyLines) {
                 line.remove();
             }
-            polylines = new ArrayList<>();
+            polyLines = new ArrayList<>();
 
             // make bottom panel clickable
             isPersonClickable = true;
 
             // change text visibility
-            TextView mapTextView = getView().findViewById(R.id.mapTextView);
-            TextView markerTextName = getView().findViewById(R.id.markerTextName);
-            TextView markerTextEvent = getView().findViewById(R.id.markerTextEvent);
+            TextView mapTextView = requireView().findViewById(R.id.mapTextView);
+            TextView markerTextName = requireView().findViewById(R.id.markerTextName);
+            TextView markerTextEvent = requireView().findViewById(R.id.markerTextEvent);
             mapTextView.setVisibility(View.GONE);
             markerTextName.setVisibility(View.VISIBLE);
             markerTextEvent.setVisibility(View.VISIBLE);
@@ -291,14 +291,10 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
                     .position(location)
                     .icon(BitmapDescriptorFactory.defaultMarker(color));
             Marker marker = googleMap.addMarker(markerOptions);
+            assert marker != null;
             marker.setTag(event); // associate the event with the marker
             markers.put(event, marker);
-            googleMap.setOnMarkerClickListener(new GoogleMap.OnMarkerClickListener() {
-                @Override
-                public boolean onMarkerClick(Marker marker) {
-                    return clickMarker(marker, googleMap);
-                }
-            });
+            googleMap.setOnMarkerClickListener(marker1 -> clickMarker(marker1, googleMap));
         }
     }
 
@@ -317,7 +313,7 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
                 map.clear();
 
                 // reset text
-                TextView mapTextView = getView().findViewById(R.id.mapTextView);
+                TextView mapTextView = requireView().findViewById(R.id.mapTextView);
                 TextView markerTextName = getView().findViewById(R.id.markerTextName);
                 TextView markerTextEvent = getView().findViewById(R.id.markerTextEvent);
                 mapTextView.setVisibility(View.VISIBLE);
@@ -359,6 +355,7 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
         // get current event and person
         DataCache data = new DataCache();
         Event currentEvent = (Event) currentMarker.getTag();
+        assert currentEvent != null;
         Person currentPerson = data.getPersonById(currentEvent.getPersonID());
 
         // check family tree lines setting
@@ -380,7 +377,7 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
                                 .add(currentMarker.getPosition(), spouseMarker.getPosition())
                                 .color(spouseLinesColor)
                                 .width(5f));
-                        polylines.add(polyline);
+                        polyLines.add(polyline);
                     }
                 }
             }
@@ -397,20 +394,18 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
     private void drawLifeStoryLines(Person currentPerson, GoogleMap googleMap) {
         DataCache data = new DataCache();
         ArrayList<Event> personEvents = data.getPersonEvents(currentPerson.getPersonID());
-        Collections.sort(personEvents, new Comparator<Event>() {
-            @Override public int compare(Event e1, Event e2) {
-                return e1.getYear()- e2.getYear();
-            }
-        });
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            Collections.sort(personEvents, Comparator.comparingInt(Event::getYear));
+        }
 
         // log events in order
         StringBuilder personEventsBuilder = new StringBuilder();
         for (Event event : personEvents) {
-            personEventsBuilder.append(event.getEventType() + " (" + event.getYear() + ") ");
+            personEventsBuilder.append(event.getEventType()).append(" (").append(event.getYear()).append(") ");
         }
         personEventsBuilder.deleteCharAt(personEventsBuilder.length() - 1);
         Log.println(INFO, LOG_TAG, "Events in " + currentPerson.getFirstName() + "'s life in " +
-                "chronological order: " + personEventsBuilder.toString());
+                "chronological order: " + personEventsBuilder);
 
         // draw lines
         Iterator<Event> iter = personEvents.iterator();
@@ -425,7 +420,7 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
                             .add(currentMarker.getPosition(), nextMarker.getPosition())
                             .color(lifeStoryLinesColor)
                             .width(5f));
-                    polylines.add(polyline);
+                    polyLines.add(polyline);
                 }
                 currentMarker = nextMarker;
             }
@@ -445,7 +440,7 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
                             .add(currentMarker.getPosition(), motherMarker.getPosition())
                             .color(familyTreeLinesColor)
                             .width(width));
-                    polylines.add(polyline);
+                    polyLines.add(polyline);
                     drawFamilyTreeLines(data.getPersonById(currentPerson.getMotherID()), (float) (width * 0.5),
                             motherMarker, googleMap);
                 }
@@ -462,7 +457,7 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
                             .add(currentMarker.getPosition(), fatherMarker.getPosition())
                             .color(familyTreeLinesColor)
                             .width(width));
-                    polylines.add(polyline);
+                    polyLines.add(polyline);
                     drawFamilyTreeLines(data.getPersonById(currentPerson.getFatherID()), (float) (width * 0.75),
                             fatherMarker, googleMap);
                 }

@@ -112,19 +112,6 @@ public class DataCache {
     }
 
     /**
-     * @param eventID
-     * @return event
-     */
-    public Event getEventById(String eventID) {
-        for (Event event : events) {
-            if (event.getEventID().equals(eventID)) {
-                return event;
-            }
-        }
-        return null;
-    }
-
-    /**
      * Returns all events associated with a particular person
      * @param personID
      * @return list of events

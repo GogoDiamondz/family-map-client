@@ -13,7 +13,7 @@ import java.net.*;
 
 public class ServerProxy {
 
-    private final String serverHost; // 10.0.2.2
+    private final String serverHost; // 10.0.2.2 for emulator
     private final String serverPort; // 8080
 
     public ServerProxy(String serverHost, String serverPort) {

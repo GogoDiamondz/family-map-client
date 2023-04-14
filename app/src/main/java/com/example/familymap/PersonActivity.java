@@ -1,12 +1,9 @@
 package com.example.familymap;
 
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.Toolbar;
-import androidx.fragment.app.FragmentManager;
-
+import android.annotation.SuppressLint;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
-import android.os.Parcelable;
 import android.util.Log;
 import android.util.Pair;
 import android.view.MenuItem;
@@ -16,11 +13,14 @@ import android.widget.BaseExpandableListAdapter;
 import android.widget.ExpandableListView;
 import android.widget.ImageView;
 import android.widget.TextView;
-import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.Toolbar;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.Objects;
 
 import models.Event;
 import models.Person;
@@ -28,9 +28,9 @@ import models.Person;
 public class PersonActivity extends AppCompatActivity {
 
     private static final String LOG_TAG = "PersonActivity";
-    private ExpandableListView expandableListView;
     private Person person;
 
+    @SuppressLint("SetTextI18n")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -38,8 +38,8 @@ public class PersonActivity extends AppCompatActivity {
 
         Toolbar toolbar = findViewById(R.id.person_toolbar);
         setSupportActionBar(toolbar);
-        getSupportActionBar().setTitle(null);
-        getSupportActionBar().setDisplayHomeAsUpEnabled(true); //todo go back to mainactivity mapfragment
+        Objects.requireNonNull(getSupportActionBar()).setTitle(null);
+        getSupportActionBar().setDisplayHomeAsUpEnabled(true);
 
         // get person from intent
         DataCache data = new DataCache();
@@ -62,7 +62,7 @@ public class PersonActivity extends AppCompatActivity {
         }
 
         // initialize ExpandableListView
-        expandableListView = findViewById(R.id.expandableListView);
+        ExpandableListView expandableListView = findViewById(R.id.expandableListView);
 
         // add life event items
         ArrayList<Event> allLifeEvents = data.getPersonEvents(person.getPersonID());
@@ -73,11 +73,9 @@ public class PersonActivity extends AppCompatActivity {
                 lifeEvents.add(event);
             }
         }
-        Collections.sort(lifeEvents, new Comparator<Event>() {
-            @Override public int compare(Event e1, Event e2) {
-                return e1.getYear()- e2.getYear();
-            }
-        });
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            Collections.sort(lifeEvents, Comparator.comparingInt(Event::getYear));
+        }
 
         // add family items
         ArrayList<Pair<Person, String>> family = new ArrayList<>();
@@ -180,15 +178,12 @@ public class PersonActivity extends AppCompatActivity {
             String fullName = person.getFirstName() + " " + person.getLastName();
             nameTextView.setText(fullName);
 
-            lifeEventsItemView.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    // start the Event Activity
-                    Log.println(Log.INFO, LOG_TAG, "Event Activity");
-                    Intent intent = new Intent(PersonActivity.this, EventActivity.class);
-                    intent.putExtra("eventID", event.getEventID());
-                    startActivity(intent);
-                }
+            lifeEventsItemView.setOnClickListener(v -> {
+                // start the Event Activity
+                Log.println(Log.INFO, LOG_TAG, "Event Activity");
+                Intent intent = new Intent(PersonActivity.this, EventActivity.class);
+                intent.putExtra("eventID", event.getEventID());
+                startActivity(intent);
             });
         }
 
@@ -214,12 +209,12 @@ public class PersonActivity extends AppCompatActivity {
                 iconImageView.setImageResource(R.drawable.ic_female);
             }
 
-            familyItemView.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    //todo
-                    Toast.makeText(PersonActivity.this, "TODO handle click on family item", Toast.LENGTH_SHORT).show();
-                }
+            familyItemView.setOnClickListener(v -> {
+                // start the Person Activity
+                Log.println(Log.INFO, LOG_TAG, "Person Activity");
+                Intent intent = new Intent(PersonActivity.this, PersonActivity.class);
+                intent.putExtra("personID", p.getPersonID());
+                startActivity(intent);
             });
         }
 

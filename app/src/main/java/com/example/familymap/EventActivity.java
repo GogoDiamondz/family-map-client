@@ -19,7 +19,7 @@ public class EventActivity extends AppCompatActivity {
         Toolbar toolbar = findViewById(R.id.event_toolbar);
         setSupportActionBar(toolbar);
         getSupportActionBar().setTitle(null);
-        getSupportActionBar().setDisplayHomeAsUpEnabled(true); //todo go back to mainactivity mapfragment
+        getSupportActionBar().setDisplayHomeAsUpEnabled(true);
 
         // get the eventID from the Intent
         String eventID = getIntent().getStringExtra("eventID");

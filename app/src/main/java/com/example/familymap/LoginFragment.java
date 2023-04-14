@@ -1,10 +1,10 @@
 package com.example.familymap;
 
+import android.annotation.SuppressLint;
 import android.os.Bundle;
 
 import androidx.fragment.app.Fragment;
 
-import android.app.Activity;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
@@ -20,7 +20,6 @@ import android.widget.EditText;
 import android.widget.RadioGroup;
 import android.widget.Toast;
 
-import java.util.ArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -33,11 +32,6 @@ import results.PersonsResult;
 import results.RegisterResult;
 
 
-/**
- * A simple {@link Fragment} subclass.
- * Use the {@link LoginFragment#newInstance} factory method to
- * create an instance of this fragment.
- */
 public class LoginFragment extends Fragment {
 
     private static final String LOG_TAG = "LoginFragment";
@@ -69,24 +63,12 @@ public class LoginFragment extends Fragment {
         this.listener = listener;
     }
 
-    /**
-     * Use this factory method to create a new instance of
-     * this fragment using the provided parameters.
-     *
-     * @return A new instance of fragment LoginFragment.
-     */
-    public static LoginFragment newInstance() {
-        LoginFragment fragment = new LoginFragment();
-        Bundle args = new Bundle();
-        fragment.setArguments(args);
-        return fragment;
-    }
-
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
     }
 
+    @SuppressLint("NonConstantResourceId")
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
@@ -131,165 +113,140 @@ public class LoginFragment extends Fragment {
         firstName.addTextChangedListener(textWatcher);
         lastName.addTextChangedListener(textWatcher);
 
-        gender.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
-            @Override
-            public void onCheckedChanged(RadioGroup group, int checkedId) {
-                if (checkedId != -1) {
-                    checkRegisterFormCompletion();
-                }
+        gender.setOnCheckedChangeListener((group, checkedId) -> {
+            if (checkedId != -1) {
+                checkRegisterFormCompletion();
+            }
 
-                switch (checkedId) {
-                    case R.id.male_radio_button:
-                        genderText = "m";
-                        break;
-                    case R.id.female_radio_button:
-                        genderText = "f";
-                        break;
-                }
+            switch (checkedId) {
+                case R.id.male_radio_button:
+                    genderText = "m";
+                    break;
+                case R.id.female_radio_button:
+                    genderText = "f";
+                    break;
             }
         });
 
-        loginButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Log.println(Log.INFO, LOG_TAG, "Login button clicked");
+        loginButton.setOnClickListener(v -> {
+            Log.println(Log.INFO, LOG_TAG, "Login button clicked");
 
-                Handler loginHandler = new Handler(Looper.getMainLooper()) {
-                    @Override
-                    public void handleMessage(Message message) {
-                        Bundle bundle = message.getData();
-                        boolean success = bundle.getBoolean(SUCCESS);
-                        String resultsMessage = bundle.getString(MESSAGE);
-                        authtoken = bundle.getString(AUTHTOKEN);
-                        personID = bundle.getString(PERSON_ID);
-                        String host = serverHost.getText().toString();
-                        String port = serverPort.getText().toString();
-                        ServerProxy server = new ServerProxy(host, port);
+            Handler loginHandler = new Handler(Looper.getMainLooper()) {
+                @Override
+                public void handleMessage(Message message) {
+                    Bundle bundle = message.getData();
+                    boolean success = bundle.getBoolean(SUCCESS);
+                    String resultsMessage = bundle.getString(MESSAGE);
+                    authtoken = bundle.getString(AUTHTOKEN);
+                    personID = bundle.getString(PERSON_ID);
+                    String host = serverHost.getText().toString();
+                    String port = serverPort.getText().toString();
+                    ServerProxy server = new ServerProxy(host, port);
 
-                        if (!success) {
+                    if (!success) {
+                        requireActivity().runOnUiThread(() -> Toast.makeText(getActivity(),
+                                resultsMessage,
+                                Toast.LENGTH_LONG).show());
+                    }
+                    else {
+                        // get persons
+                        PersonsResult personsResult = server.persons(authtoken);
+                        if (!personsResult.isSuccess()) {
                             getActivity().runOnUiThread(() -> Toast.makeText(getActivity(),
-                                    resultsMessage,
+                                    personsResult.getMessage(),
                                     Toast.LENGTH_LONG).show());
                         }
                         else {
-                            // get persons
-                            PersonsResult personsResult = server.persons(authtoken);
-                            if (!personsResult.isSuccess()) {
-                                getActivity().runOnUiThread(() -> Toast.makeText(getActivity(),
-                                        personsResult.getMessage(),
-                                        Toast.LENGTH_LONG).show());
+                            DataCache data = DataCache.getInstance();
+                            data.setPersons(personsResult.getData());
+
+                            data.setUserPersonID(personID);
+
+                            if(listener != null) {
+                                listener.notifyDone();
                             }
-                            else {
-                                DataCache data = DataCache.getInstance();
-                                data.setPersons(personsResult.getData());
-
-                                data.setUserPersonID(personID);
-                                Person person = data.getPersonById(personID);
-                                String fullName = person.getFirstName() + " " + person.getLastName();
-
-                                getActivity().runOnUiThread(() -> Toast.makeText(
-                                        getActivity(),
-                                        fullName,
-                                        Toast.LENGTH_LONG
-                                ).show());
-
-                                if(listener != null) {
-                                    listener.notifyDone();
-                                }
-                            }
-
-                            // get events
-                            EventsResult eventsResult = server.events(authtoken);
-                            if (!eventsResult.isSuccess()) {
-                                getActivity().runOnUiThread(() -> Toast.makeText(getActivity(),
-                                        eventsResult.getMessage(),
-                                        Toast.LENGTH_LONG).show());
-                            }
-                            else {
-                                DataCache.getInstance().setEvents(eventsResult.getData());
-                            }
-
                         }
+
+                        // get events
+                        EventsResult eventsResult = server.events(authtoken);
+                        if (!eventsResult.isSuccess()) {
+                            getActivity().runOnUiThread(() -> Toast.makeText(getActivity(),
+                                    eventsResult.getMessage(),
+                                    Toast.LENGTH_LONG).show());
+                        }
+                        else {
+                            DataCache.getInstance().setEvents(eventsResult.getData());
+                        }
+
                     }
-                };
+                }
+            };
 
-                LoginTask loginTask = new LoginTask(loginHandler,
-                        username.getText().toString(), password.getText().toString());
+            LoginTask loginTask = new LoginTask(loginHandler,
+                    username.getText().toString(), password.getText().toString());
 
-                executor.submit(loginTask);
-            }
+            executor.submit(loginTask);
         });
 
-        registerButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
+        registerButton.setOnClickListener(v -> {
 
-                Handler registerHandler = new Handler(Looper.getMainLooper()) {
-                    @Override
-                    public void handleMessage(Message message) {
-                        Bundle bundle = message.getData();
-                        boolean success = bundle.getBoolean(SUCCESS);
-                        String resultsMessage = bundle.getString(MESSAGE);
-                        authtoken = bundle.getString(AUTHTOKEN);
-                        personID = bundle.getString(PERSON_ID);
-                        String host = serverHost.getText().toString();
-                        String port = serverPort.getText().toString();
-                        ServerProxy server = new ServerProxy(host, port);
+            Handler registerHandler = new Handler(Looper.getMainLooper()) {
+                @Override
+                public void handleMessage(Message message) {
+                    Bundle bundle = message.getData();
+                    boolean success = bundle.getBoolean(SUCCESS);
+                    String resultsMessage = bundle.getString(MESSAGE);
+                    authtoken = bundle.getString(AUTHTOKEN);
+                    personID = bundle.getString(PERSON_ID);
+                    String host = serverHost.getText().toString();
+                    String port = serverPort.getText().toString();
+                    ServerProxy server = new ServerProxy(host, port);
 
-                        if (!success) {
+                    if (!success) {
+                        getActivity().runOnUiThread(() -> Toast.makeText(getActivity(),
+                                resultsMessage,
+                                Toast.LENGTH_LONG).show());
+                    }
+                    else {
+                        // get persons
+                        PersonsResult personsResult = server.persons(authtoken);
+                        if (!personsResult.isSuccess()) {
                             getActivity().runOnUiThread(() -> Toast.makeText(getActivity(),
-                                    resultsMessage,
+                                    personsResult.getMessage(),
                                     Toast.LENGTH_LONG).show());
                         }
                         else {
-                            // get persons
-                            PersonsResult personsResult = server.persons(authtoken);
-                            if (!personsResult.isSuccess()) {
-                                getActivity().runOnUiThread(() -> Toast.makeText(getActivity(),
-                                        personsResult.getMessage(),
-                                        Toast.LENGTH_LONG).show());
+                            DataCache data = DataCache.getInstance();
+                            data.setPersons(personsResult.getData());
+
+                            data.setUserPersonID(personID);
+
+                            if(listener != null) {
+                                listener.notifyDone();
                             }
-                            else {
-                                DataCache data = DataCache.getInstance();
-                                data.setPersons(personsResult.getData());
-
-                                data.setUserPersonID(personID);
-                                Person person = data.getPersonById(personID);
-                                String fullName = person.getFirstName() + " " + person.getLastName();
-
-                                getActivity().runOnUiThread(() -> Toast.makeText(
-                                        getActivity(),
-                                        fullName,
-                                        Toast.LENGTH_LONG
-                                ).show());
-
-                                if(listener != null) {
-                                    listener.notifyDone();
-                                }
-                            }
-
-                            // get events
-                            EventsResult eventsResult = server.events(authtoken);
-                            if (!eventsResult.isSuccess()) {
-                                getActivity().runOnUiThread(() -> Toast.makeText(getActivity(),
-                                        eventsResult.getMessage(),
-                                        Toast.LENGTH_LONG).show());
-                            }
-                            else {
-                                DataCache.getInstance().setEvents(eventsResult.getData());
-                            }
-
                         }
+
+                        // get events
+                        EventsResult eventsResult = server.events(authtoken);
+                        if (!eventsResult.isSuccess()) {
+                            getActivity().runOnUiThread(() -> Toast.makeText(getActivity(),
+                                    eventsResult.getMessage(),
+                                    Toast.LENGTH_LONG).show());
+                        }
+                        else {
+                            DataCache.getInstance().setEvents(eventsResult.getData());
+                        }
+
                     }
-                };
+                }
+            };
 
-                RegisterTask registerTask = new RegisterTask(registerHandler,
-                        username.getText().toString(), password.getText().toString(),
-                        email.getText().toString(), firstName.getText().toString(),
-                        lastName.getText().toString(), genderText);
+            RegisterTask registerTask = new RegisterTask(registerHandler,
+                    username.getText().toString(), password.getText().toString(),
+                    email.getText().toString(), firstName.getText().toString(),
+                    lastName.getText().toString(), genderText);
 
-                executor.submit(registerTask);
-            }
+            executor.submit(registerTask);
         });
 
         return view;
