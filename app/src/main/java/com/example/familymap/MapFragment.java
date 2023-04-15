@@ -6,7 +6,6 @@ import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
-import android.os.Build;
 import android.os.Bundle;
 import androidx.annotation.NonNull;
 import androidx.preference.PreferenceManager;
@@ -34,8 +33,6 @@ import com.google.android.gms.maps.model.Polyline;
 import com.google.android.gms.maps.model.PolylineOptions;
 
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
@@ -227,64 +224,14 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
     }
 
     private void drawMap(GoogleMap googleMap) {
-        // filter persons from settings
         DataCache data = DataCache.getInstance();
-        ArrayList<String> personIDs = new ArrayList<>();
 
-        // add user and spouse (if spouse exists)
-        String userPersonID = data.getUserPersonID();
-        personIDs.add(userPersonID);
-        String spouseID = data.getPersonById(userPersonID).getSpouseID();
-        if (spouseID != null) {
-            personIDs.add(spouseID);
-        }
-
-        // add paternal ancestors
-        if (data.getSettings().isPaternalAncestors()) {
-            personIDs.addAll(data.getPaternalAncestors());
-        }
-        // add maternal ancestors
-        if (data.getSettings().isMaternalAncestors()) {
-            personIDs.addAll(data.getMaternalAncestors());
-        }
-
-        // exclude males if requested
-        if (!data.getSettings().isMaleEvents()) {
-            ArrayList<String> males = new ArrayList<>();
-            for (String personID : personIDs) {
-                if (data.getPersonById(personID).getGender().equals("m")) {
-                    males.add(personID);
-                }
-            }
-            personIDs.removeAll(males);
-        }
-
-        // exclude female events if requested
-        if (!data.getSettings().isFemaleEvents()) {
-            ArrayList<String> females = new ArrayList<>();
-            for (String personID : personIDs) {
-                if (data.getPersonById(personID).getGender().equals("f")) {
-                    females.add(personID);
-                }
-            }
-            personIDs.removeAll(females);
-        }
-
-        // save persons to display
-        data.setPersonsWithEventsToDisplay(personIDs);
-
-        // collect events
-        ArrayList<Event> events = new ArrayList<>();
-        for (String personID : personIDs) {
-            events.addAll(data.getPersonEvents(personID));
-        }
-
-        // save events to display
-        data.setEventsToDisplay(events);
+        // get events to display
+        ArrayList<Event> eventsToDisplay = data.getEventsToDisplay();
 
         // place markers
         markers = new HashMap<>();
-        for (Event event : events) {
+        for (Event event : eventsToDisplay) {
             LatLng location = new LatLng(event.getLatitude(), event.getLongitude());
             float color = getEventColor(event.getEventType());
             MarkerOptions markerOptions = new MarkerOptions()
@@ -394,9 +341,7 @@ public class MapFragment extends SupportMapFragment  implements OnMapReadyCallba
     private void drawLifeStoryLines(Person currentPerson, GoogleMap googleMap) {
         DataCache data = new DataCache();
         ArrayList<Event> personEvents = data.getPersonEvents(currentPerson.getPersonID());
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            Collections.sort(personEvents, Comparator.comparingInt(Event::getYear));
-        }
+        data.sortEvents(personEvents);
 
         // log events in order
         StringBuilder personEventsBuilder = new StringBuilder();

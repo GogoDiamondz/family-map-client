@@ -23,7 +23,6 @@ import android.widget.Toast;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-import models.Person;
 import requests.LoginRequest;
 import requests.RegisterRequest;
 import results.EventsResult;

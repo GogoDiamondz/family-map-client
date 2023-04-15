@@ -77,74 +77,11 @@ public class SearchActivity extends AppCompatActivity implements SearchView.OnQu
 
     @Override
     public boolean onQueryTextChange(String newText) {
-        // Handle search query text change
-        // You can perform search operation here and update the search results
-        // based on the newText input from the user
-
-        // Example:
-        ArrayList<SearchResult> newSearchResultsList = search(newText); // Perform search operation
+        DataCache data = DataCache.getInstance();
+        ArrayList<SearchResult> newSearchResultsList = data.search(newText); // Perform search operation
         searchResultsAdapter.setData(newSearchResultsList); // Update the search results in the adapter
         return true;
     }
-
-    private ArrayList<SearchResult> search(String newText) {
-        if (newText.isEmpty()) {
-            return new ArrayList<>();
-        }
-
-        DataCache data = new DataCache();
-        ArrayList<Event> eventsToDisplay = data.getEventsToDisplay();
-
-        ArrayList<SearchResult> searchResults = new ArrayList<>();
-
-        for (Person person : data.getPersons()) {
-            if (containsIgnoreCase(person.getFirstName(), newText) ||
-                    containsIgnoreCase(person.getLastName(), newText)) {
-                SearchResult result = new SearchResult();
-                result.setType("person");
-                result.setPersonID(person.getPersonID());
-                result.setName(person.getFirstName() + " " + person.getLastName());
-                result.setGender(person.getGender());
-                searchResults.add(result);
-            }
-        }
-
-        for (Event event : eventsToDisplay) {
-            if (containsIgnoreCase(event.getCountry(), newText) ||
-                    containsIgnoreCase(event.getCity(), newText) ||
-                    containsIgnoreCase(event.getEventType(), newText) ||
-                    containsIgnoreCase(event.getYear().toString(), newText)) {
-                SearchResult result = new SearchResult();
-                result.setType("event");
-                result.setEventID(event.getEventID());
-                result.setEventDetails(
-                        event.getEventType() +
-                        ": " +
-                        event.getCity() +
-                        ", " +
-                        event.getCountry() +
-                        " (" +
-                        event.getYear() +
-                        ")"
-                );
-                Person person = data.getPersonById(event.getPersonID());
-                result.setName(person.getFirstName() + " " + person.getLastName());
-                searchResults.add(result);
-            }
-        }
-
-        Log.println(Log.INFO, LOG_TAG, searchResults.size() + " search results");
-
-        return searchResults;
-    }
-
-    private boolean containsIgnoreCase(String input, String text) {
-        if (input == null || text == null) {
-            return false;
-        }
-        return input.toLowerCase().contains(text.toLowerCase());
-    }
-
 
     public class SearchResultsAdapter extends RecyclerView.Adapter<SearchResultsAdapter.SearchResultViewHolder> {
         private static final int VIEW_TYPE_PERSON = 1;

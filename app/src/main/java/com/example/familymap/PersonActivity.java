@@ -2,7 +2,6 @@ package com.example.familymap;
 
 import android.annotation.SuppressLint;
 import android.content.Intent;
-import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 import android.util.Pair;
@@ -18,8 +17,6 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.Objects;
 
 import models.Event;
@@ -74,36 +71,10 @@ public class PersonActivity extends AppCompatActivity {
             }
         }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            Collections.sort(lifeEvents, Comparator.comparingInt(Event::getYear));
-        }
+        data.sortEvents(lifeEvents);
 
         // add family items
-        ArrayList<Pair<Person, String>> family = new ArrayList<>();
-        // check for mother
-        String motherID = person.getMotherID();
-        if (motherID != null) {
-            family.add(new Pair<>(data.getPersonById(motherID), "Mother"));
-        }
-        // check for father
-        String fatherID = person.getFatherID();
-        if (fatherID != null) {
-            family.add(new Pair<>(data.getPersonById(fatherID), "Father"));
-        }
-        // check for spouse
-        String spouseID = person.getSpouseID();
-        if (spouseID != null) {
-            family.add(new Pair<>(data.getPersonById(spouseID), "Spouse"));
-        }
-        // check for children
-        for (Person p : data.getPersons()) {
-            String pMotherID = p.getMotherID();
-            String pFatherID = p.getFatherID();
-            if ((pMotherID != null && pMotherID.equals(person.getPersonID())) ||
-                    (pFatherID != null && pFatherID.equals(person.getPersonID()))) {
-                family.add(new Pair<>(p, "Child"));
-            }
-        }
+        ArrayList<Pair<Person, String>> family = data.getFamily(person);
 
         // set adapter for ExpandableListView
         expandableListView.setAdapter(new ExpandableListAdapter(lifeEvents, family));
